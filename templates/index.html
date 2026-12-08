@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8f6"><meta name="description" content="Pune property estimates and local housing context.">
+  <title>Terra · Property Intelligence</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='terra-mark.svg') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="#overview" aria-label="Terra Property Intelligence home"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40" focusable="false"><path class="mark-roof" d="M8 19.5 20 10l12 9.5"/><path class="mark-house" d="M11 18v12h18V18M17 30v-8h6v8"/><path class="mark-horizon" d="M7.5 33.5h25"/><circle class="mark-sun" cx="29.5" cy="10.5" r="2"/></svg></span><span>terra<small>PROPERTY INTELLIGENCE</small></span></a>
+    <div class="nav-label">WORKSPACE</div>
+    <nav aria-label="Main navigation">
+      <a class="nav-item active" href="#overview" data-page="overview"><span class="nav-icon">◫</span><span>Overview</span></a>
+      <a class="nav-item" href="#estimate" data-page="estimate"><span class="nav-icon">⌕</span><span>Price estimate</span></a>
+      <a class="nav-item" href="#find" data-page="find"><span class="nav-icon">⌂</span><span>Find a property</span></a>
+      <a class="nav-item" href="#signals" data-page="signals"><span class="nav-icon">◉</span><span>Local signals</span></a>
+    </nav>
+    <div class="sidebar-bottom"><div class="profile-avatar">P</div><div class="profile-copy"><b>Research workspace</b><span>Pune · PCMC market</span></div></div>
+  </aside>
+  <main class="main">
+    <header class="topbar"><div><div class="breadcrumb">Workspace <span>/</span> <b id="pageTitle">Overview</b></div></div><label class="model-picker"><span>ESTIMATOR</span><select id="modelSelect" aria-label="Choose valuation model"><option>Loading models…</option></select></label></header>
+    <section class="page-view active" data-view="overview" aria-labelledby="overviewTitle">
+      <div class="page-head"><div><div class="eyebrow"><span class="eyebrow-line"></span>PUNE &amp; PIMPRI-CHINCHWAD</div><h1 id="overviewTitle">A clearer view<br>of <em>property.</em></h1><p class="lede">Explore asking-price estimates and the context around Pune’s housing market.</p></div><div class="head-note"><span class="note-icon">✳</span><div><b>Property market insights</b><p>Explore estimates, listings, and local context.</p></div></div></div>
+      <div class="stats-grid" aria-label="Dataset overview">
+        <article class="stat-card"><div class="stat-top"><span>DATASET RECORDS</span><span>▤</span></div><strong id="recordCount">—</strong><small id="datasetLabel">Loading configured dataset…</small></article>
+        <article class="stat-card"><div class="stat-top"><span>LOCALITIES</span><span>⌖</span></div><strong id="localityCount">—</strong><small id="localityCaption">Pune &amp; PCMC</small></article>
+        <article class="stat-card"><div class="stat-top"><span>SELECTED MODEL</span><span>↗</span></div><strong id="modelName" class="model-name">—</strong><small>Choose a model from the menu above</small></article>
+        <article class="stat-card"><div class="stat-top"><span>TEST SET R²</span><span>◎</span></div><strong id="modelR2">—</strong><small>Model comparison metric, not “accuracy”</small></article>
+      </div>
+      <section class="panel benchmark-panel"><div class="panel-heading"><div><div class="section-kicker">MODEL BENCHMARK</div><h2>Choose the estimator for your analysis</h2><p>Each available model was evaluated on the same held-out split. Lower MAE means lower average test error.</p></div><span class="muted-tag">TEST SPLIT</span></div><div id="modelScores" class="model-cards"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div><p class="fine-print">Compare Random Forest, CatBoost, and XGBoost on the same dataset split.</p></section>
+      <section class="quick-grid" aria-label="Workspace tools"><a class="quick-card" href="#estimate" data-page="estimate"><span class="quick-icon">⌕</span><span><b>Estimate a property</b><small>Get a model-based asking-price estimate</small></span><i>↗</i></a><a class="quick-card" href="#find" data-page="find"><span class="quick-icon amber">⌂</span><span><b>Find a property</b><small>Explore records around a budget</small></span><i>↗</i></a><a class="quick-card" href="#signals" data-page="signals"><span class="quick-icon blue">◉</span><span><b>Explore local signals</b><small>Search sourced public context</small></span><i>↗</i></a></section>
+    </section>
+    <section class="page-view" data-view="estimate" aria-labelledby="estimateTitle"><div class="page-intro"><div class="eyebrow">PROPERTY TOOLS</div><h1 id="estimateTitle">Estimate a <em>property.</em></h1><p class="lede">Enter the basic details to get an estimate from your selected model.</p></div><div class="tool-layout"><article class="panel form-panel"><div class="panel-heading"><div><div class="section-kicker">ASKING-PRICE ESTIMATE</div><h2>Property details</h2><p>Get an estimate based on the property details you provide.</p></div><span class="round-icon">⌂</span></div><form id="predictForm" class="form-grid">
+      <label class="field span-2"><span>Locality</span><select name="locality" id="predictLocality" required><option value="">Choose a locality</option></select></label>
+      <label class="field"><span>Area</span><span class="input-wrap"><input name="area_sqft" type="number" min="200" max="20000" placeholder="e.g. 1,050" required><i>sq ft</i></span></label>
+      <label class="field"><span>Bedrooms (BHK)</span><select name="bhk"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option></select></label>
+      <label class="field"><span>Bathrooms</span><select name="bathrooms"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
+      <label class="field"><span>Property type</span><select name="property_type"><option>Flat</option><option>House</option><option>Villa</option><option>Unknown</option></select></label>
+      <label class="field span-2"><span>Furnishing</span><select name="furnishing"><option>Unknown</option><option>Unfurnished</option><option>Semi-Furnished</option><option>Furnished</option></select></label>
+      <input type="hidden" name="year_built" value="2015"><input type="hidden" name="garage" value="false">
+      <button class="primary-btn span-2" type="submit">Generate estimate <span>↗</span></button>
+    </form></article><aside class="panel result-panel"><div class="section-kicker">YOUR RESULT</div><div id="predictionResult" class="result-placeholder"><span class="placeholder-icon">✳</span><b>Your estimate will appear here</b><p>Complete the property details and generate an estimate to get started.</p></div></aside></div></section>
+    <section class="page-view" data-view="find" aria-labelledby="findTitle"><div class="page-intro"><div class="eyebrow">PROPERTY TOOLS</div><h1 id="findTitle">Find a place that <em>fits.</em></h1><p class="lede">Search real property listings using your budget and preferences.</p></div><div class="tool-layout"><article class="panel form-panel"><div class="panel-heading"><div><div class="section-kicker">PROPERTY SEARCH</div><h2>Set your preferences</h2><p>All filters apply to the property listings.</p></div><span class="round-icon amber-bg">⌕</span></div><form id="recommendForm" class="form-grid">
+      <label class="field span-2"><span>Maximum budget</span><span class="input-wrap"><span class="currency">₹</span><input name="budget_lakh" type="number" min="1" step="1" placeholder="85" required><i>lakh</i></span></label>
+      <label class="field"><span>Preferred locality</span><select name="locality" id="recommendLocality"><option value="">Any locality</option></select></label>
+      <label class="field"><span>Bedrooms (BHK)</span><select name="bhk"><option value="">Any</option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+      <label class="field"><span>Property type</span><select name="property_type" id="propertyTypeSearch"><option value="">Any type</option></select></label>
+      <label class="field"><span>Minimum area</span><span class="input-wrap"><input name="min_area_sqft" type="number" min="200" max="20000" placeholder="Any"><i>sq ft</i></span></label>
+      <button class="primary-btn amber-btn span-2" type="submit">Find matching listings <span>↗</span></button>
+    </form></article><div class="panel results-panel"><div class="panel-heading"><div><div class="section-kicker">MATCHING PROPERTIES</div><h2>Listings that fit your search</h2><p>Results are individual records from the property dataset.</p></div></div><div id="recommendationResult" class="result-placeholder"><span class="placeholder-icon">⌂</span><b>Your matching listings will appear here</b><p>Set your budget and preferences to find properties.</p></div></div></div></section>
+    <section class="page-view" data-view="signals" aria-labelledby="signalsTitle"><div class="page-intro"><div class="eyebrow">PUBLIC WEB CONTEXT</div><h1 id="signalsTitle">What’s happening <em>locally.</em></h1><p class="lede">Search recent indexed conversations, reporting, and government announcements.</p></div><article class="panel signals-panel"><div class="panel-heading"><div><div class="section-kicker">LOCAL SIGNALS &amp; SCHEMES</div><h2>Research a locality</h2><p>Browse cited reporting, discussions, and government announcements.</p></div><span class="round-icon blue-bg">◉</span></div><div class="news-search"><span>⌕</span><input id="newsLocality" value="Pune" aria-label="Search locality"><button id="searchNews">Search</button></div><div id="newsResults"><div class="empty-news"><span>✳</span><b>Search public web context</b><p>Explore recent local reporting, discussions, and housing schemes.</p></div></div><div class="signal-foot">Open source links to read the full articles and announcements.</div></article></section>
+    <footer><span>terra <b>·</b> PROPERTY INTELLIGENCE</span><span>Pune property insights · estimates · local context</span></footer>
+  </main>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
