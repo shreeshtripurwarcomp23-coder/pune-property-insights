@@ -30,7 +30,7 @@ document.addEventListener('click', (event) => {
   if (link) { event.preventDefault(); showPage(link.dataset.page); }
 });
 window.addEventListener('popstate', () => showPage(location.hash.slice(1), false));
-function fillLocalities(localities, propertyTypes) {
+function fillLocalities(localities, propertyTypes, bedroomCounts, defaultPropertyType) {
   const predict = $('#predictLocality'), recommend = $('#recommendLocality');
   predict.innerHTML = '<option value="">Choose a locality</option>';
   recommend.innerHTML = '<option value="">Any locality</option>';
@@ -38,6 +38,18 @@ function fillLocalities(localities, propertyTypes) {
   const typeSelect = $('#propertyTypeSearch');
   typeSelect.innerHTML = '<option value="">Any type</option>';
   propertyTypes.forEach((type) => typeSelect.add(new Option(type, type)));
+  const predictType = $('#predictPropertyType');
+  predictType.replaceChildren();
+  propertyTypes.forEach((type) => predictType.add(new Option(type, type)));
+  if (propertyTypes.includes(defaultPropertyType)) predictType.value = defaultPropertyType;
+  const predictBedrooms = $('#predictBhk'), recommendBedrooms = $('#recommendBhk');
+  predictBedrooms.replaceChildren();
+  recommendBedrooms.replaceChildren(new Option('Any', ''));
+  bedroomCounts.forEach((count) => {
+    predictBedrooms.add(new Option(String(count), String(count)));
+    recommendBedrooms.add(new Option(String(count), String(count)));
+  });
+  if (bedroomCounts.includes(2)) predictBedrooms.value = '2';
 }
 function renderScores(model) {
   const scores = model.scores || [];
@@ -71,7 +83,7 @@ async function loadOverview() {
     const available = overview.model.scores.map((score) => score.name);
     selectedModel = available.includes(selectedModel) ? selectedModel : overview.model.selected;
     $('#modelSelect').innerHTML = overview.model.scores.map((score) => `<option value="${escapeHtml(score.name)}">${escapeHtml(score.name)}</option>`).join('');
-    fillLocalities(overview.localities, overview.property_types || []);
+    fillLocalities(overview.localities, overview.property_types || [], overview.bedroom_counts || [], overview.default_property_type);
     setModel(selectedModel);
   } catch (error) {
     $('#datasetLabel').textContent = 'Dataset or model unavailable';

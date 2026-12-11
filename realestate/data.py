@@ -34,6 +34,18 @@ ALIASES = {
 REQUIRED = ("locality", "area_sqft", "bhk", "bathrooms", "price")
 
 
+def _garage_available(value):
+    if pd.isna(value):
+        return 0
+    text = str(value).strip().casefold()
+    if text in {"1", "1.0", "yes", "true", "available", "y", "on"}:
+        return 1
+    if re.search(r"\b(?:no|without|none|unavailable|false|absent)\b|\bnot\s+(?:available|provided|included)\b", text):
+        return 0
+    matches = list(re.finditer(r"\b(?:covered|open)\b", text))
+    return int(any(not re.search(r"\bnot\s*$", text[max(0, match.start() - 8):match.start()]) for match in matches))
+
+
 def _number(value, field):
     if pd.isna(value):
         return float("nan")
@@ -97,7 +109,7 @@ def load_properties(path: str | Path) -> PropertyData:
     frame["year_built"] = pd.to_numeric(frame["year_built"], errors="coerce").fillna(2015)
     if "garage" not in frame:
         frame["garage"] = 0
-    frame["garage"] = frame["garage"].fillna("").astype(str).str.lower().isin(("1", "yes", "true", "available", "y", "covered")).astype(int)
+    frame["garage"] = frame["garage"].map(_garage_available).astype(int)
     for column in ("transaction", "furnishing", "status", "property_type"):
         if column not in frame:
             frame[column] = "Unknown"

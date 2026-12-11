@@ -135,6 +135,8 @@ def overview():
             "record_count": len(properties.frame),
             "localities": sorted(properties.frame["locality"].dropna().unique().tolist()),
             "property_types": sorted(properties.frame["property_type"].dropna().unique().tolist()),
+            "default_property_type": str(properties.frame["property_type"].mode().iloc[0]),
+            "bedroom_counts": sorted({int(value) for value in properties.frame["bhk"].dropna().unique() if float(value).is_integer()}),
             "model": metrics,
             "price_range": [float(properties.frame.price.min()), float(properties.frame.price.max())],
         })
@@ -148,14 +150,18 @@ def predict():
     try:
         payload = _payload()
         properties = load_properties(DATA_PATH)
+        bhk = _integer_number(payload.get("bhk"), "Bedrooms", 1, 10)
+        supported_bedrooms = {int(value) for value in properties.frame["bhk"].dropna().unique() if float(value).is_integer()}
+        if bhk not in supported_bedrooms:
+            raise ValueError("Choose a bedroom count represented in the configured property dataset.")
         record = {
             "locality": _canonical_locality(payload.get("locality"), properties),
             "area_sqft": _finite_number(payload.get("area_sqft"), "Area", 200, 20000),
-            "bhk": _integer_number(payload.get("bhk"), "Bedrooms", 1, 10),
+            "bhk": bhk,
             "bathrooms": _integer_number(payload.get("bathrooms"), "Bathrooms", 1, 12),
             "year_built": _integer_number(payload.get("year_built") or 2015, "Year built", 1800, 2100),
             "garage": int(str(payload.get("garage", "0")).lower() in ("1", "true", "yes", "on")),
-            "property_type": str(payload.get("property_type", "Flat"))[:60],
+            "property_type": _canonical_property_type(payload.get("property_type"), properties) or str(properties.frame["property_type"].mode().iloc[0]),
             "transaction": str(payload.get("transaction", "Unknown"))[:60],
             "furnishing": str(payload.get("furnishing", "Unknown"))[:60],
             "status": str(payload.get("status", "Unknown"))[:60],

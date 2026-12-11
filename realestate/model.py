@@ -48,7 +48,7 @@ class DenseTabNet(BaseEstimator, RegressorMixin):
 
 
 class ModelService:
-    VERSION = 6
+    VERSION = 7
 
     def __init__(self, data_path: Path):
         self.data_path = data_path
