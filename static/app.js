@@ -94,7 +94,7 @@ async function loadOverview() {
 $('#predictForm').addEventListener('submit', async (event) => {
   event.preventDefault();
   const payload = Object.fromEntries(new FormData(event.currentTarget).entries());
-  payload.garage = event.currentTarget.elements.garage.checked;
+  payload.garage = payload.garage === 'true';
   payload.model = selectedModel;
   const box = $('#predictionResult'); box.className = 'result-placeholder loading'; box.innerHTML = '<span class="placeholder-icon">…</span><b>Calculating your estimate</b><p>Using the selected model.</p>';
   try {

@@ -154,13 +154,24 @@ def predict():
         supported_bedrooms = {int(value) for value in properties.frame["bhk"].dropna().unique() if float(value).is_integer()}
         if bhk not in supported_bedrooms:
             raise ValueError("Choose a bedroom count represented in the configured property dataset.")
+        garage_value = payload.get("garage")
+        if isinstance(garage_value, bool):
+            garage = int(garage_value)
+        elif garage_value in (0, 1):
+            garage = int(garage_value)
+        elif isinstance(garage_value, str) and garage_value.strip().casefold() in {"true", "yes", "on", "1"}:
+            garage = 1
+        elif isinstance(garage_value, str) and garage_value.strip().casefold() in {"false", "no", "off", "0"}:
+            garage = 0
+        else:
+            raise ValueError("Choose whether parking is available.")
         record = {
             "locality": _canonical_locality(payload.get("locality"), properties),
             "area_sqft": _finite_number(payload.get("area_sqft"), "Area", 200, 20000),
             "bhk": bhk,
             "bathrooms": _integer_number(payload.get("bathrooms"), "Bathrooms", 1, 12),
             "year_built": _integer_number(payload.get("year_built") or 2015, "Year built", 1800, 2100),
-            "garage": int(str(payload.get("garage", "0")).lower() in ("1", "true", "yes", "on")),
+            "garage": garage,
             "property_type": _canonical_property_type(payload.get("property_type"), properties) or str(properties.frame["property_type"].mode().iloc[0]),
             "transaction": str(payload.get("transaction", "Unknown"))[:60],
             "furnishing": str(payload.get("furnishing", "Unknown"))[:60],
