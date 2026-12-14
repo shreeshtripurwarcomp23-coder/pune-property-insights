@@ -41,9 +41,18 @@ API payloads are size-limited and validated, the public search route is throttle
 
 `requirements.txt` uses bounded version ranges with minimum versions set above known advisories reviewed during this hardening pass. It is not a lockfile: resolve dependencies in a clean virtual environment and run a current dependency audit (for example `pip-audit`) before each public release. Provider availability, account terms, dataset redistribution rights, and legal/regulatory compliance require separate verification.
 
+## Research scripts
+
+These scripts reproduce the numbers and figure reported in the accompanying paper. Run them from the repository root after placing the dataset at `data/properties_scraped.csv`.
+
+- `python scripts/evaluate_regression.py` — holdout, validation selection, median baselines, subgroup MAE, and five-fold random and locality-grouped cross-validation for Random Forest, CatBoost, and XGBoost.
+- `python scripts/evaluate_classification.py` — holdout metrics for the price-band classifiers (using the application's own `PriceBandService`) and five-fold stratified cross-validation.
+- `python scripts/make_figures.py` — writes `figures/fig_results.pdf` (requires `pip install matplotlib`).
+
 ## API
 
-- `GET /api/overview` — dataset coverage and model scores
+- `GET /api/overview` — dataset coverage, regression model scores, and price-band classifier scores
 - `POST /api/predict` — cross-sectional asking-price estimate
+- `POST /api/classify` — price band for a property (Budget up to ₹100 lakh, Mid ₹100–200 lakh, Premium above ₹200 lakh), from the same inputs as `/api/predict`; optional `classifier` field selects one of the benchmarked classifiers
 - `POST /api/recommendations` — matching property records from the configured dataset
 - `GET /api/news?locality=Pune` — public search results summarized by local Ollama

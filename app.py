@@ -13,6 +13,7 @@ from flask import Flask, jsonify, render_template, request
 from werkzeug.exceptions import HTTPException
 from dotenv import load_dotenv
 
+from realestate.classifier import PriceBandService
 from realestate.data import DataError, load_properties
 from realestate.model import ModelService
 from realestate.news import NewsService
@@ -27,6 +28,7 @@ DATA_PATH = Path(os.getenv("PROPERTY_DATA_PATH", str(ROOT / "data" / "properties
 if not DATA_PATH.is_absolute():
     DATA_PATH = ROOT / DATA_PATH
 model_service = ModelService(DATA_PATH)
+band_service = PriceBandService(DATA_PATH)
 news_service = NewsService()
 _news_hits = defaultdict(deque)
 _news_hits_lock = threading.Lock()
@@ -124,6 +126,15 @@ def index():
     return render_template("index.html")
 
 
+def _price_band_metrics():
+    """Classifier benchmark for /api/overview; the price estimator must keep working if it is unavailable."""
+    try:
+        return band_service.metrics()
+    except Exception as exc:
+        app.logger.warning("Price-band classifier unavailable (%s)", type(exc).__name__)
+        return None
+
+
 @app.get("/api/overview")
 def overview():
     try:
@@ -138,6 +149,7 @@ def overview():
             "default_property_type": str(properties.frame["property_type"].mode().iloc[0]),
             "bedroom_counts": sorted({int(value) for value in properties.frame["bhk"].dropna().unique() if float(value).is_integer()}),
             "model": metrics,
+            "price_band_model": _price_band_metrics(),
             "price_range": [float(properties.frame.price.min()), float(properties.frame.price.max())],
         })
     except (DataError, RuntimeError) as exc:
@@ -145,39 +157,56 @@ def overview():
         return jsonify({"status": "error", "message": "Property data or model is unavailable. Check the configured CSV and server logs."}), 422
 
 
+def _property_record(payload, properties):
+    bhk = _integer_number(payload.get("bhk"), "Bedrooms", 1, 10)
+    supported_bedrooms = {int(value) for value in properties.frame["bhk"].dropna().unique() if float(value).is_integer()}
+    if bhk not in supported_bedrooms:
+        raise ValueError("Choose a bedroom count represented in the configured property dataset.")
+    garage_value = payload.get("garage")
+    if isinstance(garage_value, bool):
+        garage = int(garage_value)
+    elif garage_value in (0, 1):
+        garage = int(garage_value)
+    elif isinstance(garage_value, str) and garage_value.strip().casefold() in {"true", "yes", "on", "1"}:
+        garage = 1
+    elif isinstance(garage_value, str) and garage_value.strip().casefold() in {"false", "no", "off", "0"}:
+        garage = 0
+    else:
+        raise ValueError("Choose whether parking is available.")
+    return {
+        "locality": _canonical_locality(payload.get("locality"), properties),
+        "area_sqft": _finite_number(payload.get("area_sqft"), "Area", 200, 20000),
+        "bhk": bhk,
+        "bathrooms": _integer_number(payload.get("bathrooms"), "Bathrooms", 1, 12),
+        "year_built": _integer_number(payload.get("year_built") or 2015, "Year built", 1800, 2100),
+        "garage": garage,
+        "property_type": _canonical_property_type(payload.get("property_type"), properties) or str(properties.frame["property_type"].mode().iloc[0]),
+        "transaction": str(payload.get("transaction", "Unknown"))[:60],
+        "furnishing": str(payload.get("furnishing", "Unknown"))[:60],
+        "status": str(payload.get("status", "Unknown"))[:60],
+    }
+
+
 @app.post("/api/predict")
 def predict():
     try:
         payload = _payload()
         properties = load_properties(DATA_PATH)
-        bhk = _integer_number(payload.get("bhk"), "Bedrooms", 1, 10)
-        supported_bedrooms = {int(value) for value in properties.frame["bhk"].dropna().unique() if float(value).is_integer()}
-        if bhk not in supported_bedrooms:
-            raise ValueError("Choose a bedroom count represented in the configured property dataset.")
-        garage_value = payload.get("garage")
-        if isinstance(garage_value, bool):
-            garage = int(garage_value)
-        elif garage_value in (0, 1):
-            garage = int(garage_value)
-        elif isinstance(garage_value, str) and garage_value.strip().casefold() in {"true", "yes", "on", "1"}:
-            garage = 1
-        elif isinstance(garage_value, str) and garage_value.strip().casefold() in {"false", "no", "off", "0"}:
-            garage = 0
-        else:
-            raise ValueError("Choose whether parking is available.")
-        record = {
-            "locality": _canonical_locality(payload.get("locality"), properties),
-            "area_sqft": _finite_number(payload.get("area_sqft"), "Area", 200, 20000),
-            "bhk": bhk,
-            "bathrooms": _integer_number(payload.get("bathrooms"), "Bathrooms", 1, 12),
-            "year_built": _integer_number(payload.get("year_built") or 2015, "Year built", 1800, 2100),
-            "garage": garage,
-            "property_type": _canonical_property_type(payload.get("property_type"), properties) or str(properties.frame["property_type"].mode().iloc[0]),
-            "transaction": str(payload.get("transaction", "Unknown"))[:60],
-            "furnishing": str(payload.get("furnishing", "Unknown"))[:60],
-            "status": str(payload.get("status", "Unknown"))[:60],
-        }
+        record = _property_record(payload, properties)
         result = model_service.predict(record, str(payload.get("model") or "") or None)
+        return jsonify(result)
+    except (ValueError, DataError, RuntimeError) as exc:
+        return jsonify({"error": str(exc)}), 400
+
+
+@app.post("/api/classify")
+def classify():
+    """Classify a property into the Budget, Mid or Premium asking-price band."""
+    try:
+        payload = _payload()
+        properties = load_properties(DATA_PATH)
+        record = _property_record(payload, properties)
+        result = band_service.classify(record, str(payload.get("classifier") or "") or None)
         return jsonify(result)
     except (ValueError, DataError, RuntimeError) as exc:
         return jsonify({"error": str(exc)}), 400

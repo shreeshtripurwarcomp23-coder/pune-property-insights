@@ -101,6 +101,12 @@ $('#predictForm').addEventListener('submit', async (event) => {
     const result = await api('/api/predict', { method: 'POST', body: JSON.stringify(payload) });
     box.className = 'estimate-result';
     box.innerHTML = `<span class="result-label">${escapeHtml(result.model)} ESTIMATE</span><strong>${money(result.estimate_inr)}</strong><span class="estimate-secondary">₹${Number(result.estimate_lakh).toLocaleString('en-IN')} lakh</span>`;
+    try {
+      const { model: _estimator, ...bandPayload } = payload;
+      const band = await api('/api/classify', { method: 'POST', body: JSON.stringify(bandPayload) });
+      const chances = band.probabilities ? ' · ' + Object.entries(band.probabilities).map(([name, value]) => `${escapeHtml(name)} ${(value * 100).toFixed(0)}%`).join(' / ') : '';
+      box.insertAdjacentHTML('beforeend', `<span class="estimate-secondary price-band">Price band: <b>${escapeHtml(band.band)}</b> (${escapeHtml(band.range)}) · ${escapeHtml(band.model)}${chances}</span>`);
+    } catch (bandError) { /* the price estimate stays available if the band classifier is unavailable */ }
   } catch (error) { box.className = 'result-placeholder'; box.innerHTML = `<b>Estimate unavailable</b><p>${escapeHtml(error.message)}</p>`; toast(error.message); }
 });
 $('#recommendForm').addEventListener('submit', async (event) => {
