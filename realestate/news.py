@@ -38,7 +38,7 @@ class NewsService:
 
         try:
             analysis = self._summarize(locality, articles)
-        except (requests.RequestException, ValueError, KeyError, TypeError) as exc:
+        except (requests.RequestException, ValueError, KeyError, TypeError):
             return {"status": "ollama_unavailable", "message": "Start Ollama and make sure the configured model is available.", "summary": "", "articles": articles}
 
         classifications = {str(item.get("id")): item for item in analysis.get("classifications", []) if isinstance(item, dict)}
@@ -68,7 +68,7 @@ class NewsService:
             try:
                 response = requests.get(self.RSS_URL, params={"q": query, "hl": "en-IN", "gl": "IN", "ceid": "IN:en"}, timeout=(3, 8), headers={"User-Agent": "TerraPropertyResearch/1.0"})
                 response.raise_for_status()
-                if len(response.content) > 1_000_000:
+                if len(response.content) > 1_000_000 or b"<!DOCTYPE" in response.content or b"<!ENTITY" in response.content:
                     continue
                 root = ET.fromstring(response.content)
             except (requests.RequestException, ET.ParseError, ValueError):

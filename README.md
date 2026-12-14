@@ -46,7 +46,9 @@ API payloads are size-limited and validated, the public search route is throttle
 These scripts reproduce the numbers and figure reported in the accompanying paper. Run them from the repository root after placing the dataset at `data/properties_scraped.csv`.
 
 - `python scripts/evaluate_regression.py` — holdout, validation selection, median baselines, subgroup MAE, and five-fold random and locality-grouped cross-validation for Random Forest, CatBoost, and XGBoost.
-- `python scripts/evaluate_classification.py` — holdout metrics for the price-band classifiers (using the application's own `PriceBandService`) and five-fold stratified cross-validation.
+- `python scripts/evaluate_classification.py` — holdout metrics for the price-band classifiers (using the application's own `PriceBandService`) and five-fold stratified cross-validation. Also writes `figures/fig_cls.pdf`.
+- `python scripts/make_pipeline_figure.py` — draws the pipeline diagram `figures/arch_pipeline.pdf`.
+- `python scripts/evaluate_extended.py` — seven-regressor holdout and five-fold comparison, permutation importance, residual statistics, per-class metrics of the price-band classifier, and `figures/fig_extended.pdf` (needs matplotlib).
 - `python scripts/make_figures.py` — writes `figures/fig_results.pdf` (requires `pip install matplotlib`).
 
 ## API

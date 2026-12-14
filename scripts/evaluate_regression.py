@@ -7,7 +7,7 @@ from pathlib import Path
 warnings.filterwarnings("ignore")
 ROOT = Path(__file__).resolve().parents[1]  # repository root
 sys.path.insert(0, str(ROOT))
-import numpy as np, pandas as pd
+import numpy as np
 from sklearn.base import clone
 from sklearn.metrics import mean_absolute_error as mae, mean_squared_error, r2_score
 from sklearn.model_selection import train_test_split, KFold, GroupKFold
